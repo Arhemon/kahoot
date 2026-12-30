@@ -58,6 +58,7 @@ socket.on('state', (s) => {
 function screen(cls, html) {
   clearInterval(ticker);
   document.getElementById('confetti')?.remove();
+  document.documentElement.classList.toggle('joining', cls.split(/\s+/).includes('join'));
   app.innerHTML = `<div class="screen ${cls}">${html}</div>`;
   return app.firstElementChild;
 }
@@ -69,11 +70,13 @@ function showJoin(error = '') {
     if (err) err.textContent = error;
     return;
   }
-  const el = screen('', `
-    <div class="logo">🎄 Квиз</div>
-    <input id="name" type="text" maxlength="16" placeholder="Твоё имя" autocomplete="nickname" enterkeyhint="go" autocapitalize="words" value="${esc(store.get('kq_name') || '')}">
-    <button class="btn" id="go" type="button">Играть</button>
-    <div class="err">${esc(error)}</div>
+  const el = screen('join', `
+    <form class="join-form" action=".">
+      <div class="logo">🎄 Квиз</div>
+      <input id="name" type="text" name="player" maxlength="16" placeholder="Твоё имя" autocomplete="given-name" enterkeyhint="go" autocapitalize="words" autocorrect="off" spellcheck="false" inputmode="text" value="${esc(store.get('kq_name') || '')}">
+      <button class="btn" id="go" type="submit">Играть</button>
+      <div class="err">${esc(error)}</div>
+    </form>
   `);
   const go = () => {
     const name = el.querySelector('#name').value.trim();
@@ -84,10 +87,10 @@ function showJoin(error = '') {
     }
     join(name, (e) => (el.querySelector('.err').textContent = e));
   };
-  el.querySelector('#go').onclick = go;
-  const input = el.querySelector('input');
-  input.onkeydown = (e) => e.key === 'Enter' && go();
-  input.addEventListener('pointerdown', () => input.focus());
+  el.querySelector('form').onsubmit = (e) => {
+    e.preventDefault();
+    go();
+  };
 }
 
 showJoin();

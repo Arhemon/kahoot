@@ -78,6 +78,7 @@ function decorate() {
   }
   document.body.appendChild(garland);
 
+  if (document.body.classList.contains('phone')) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const canvas = document.createElement('canvas');
   canvas.id = 'snow';
