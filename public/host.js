@@ -239,7 +239,8 @@ function updateFab() {
     final: 'Играть снова',
   };
   btn.textContent = labels[state.phase];
-  btn.disabled = state.phase === 'lobby' && state.players.length === 0;
+  const someone = state.players.some((p) => p.connected);
+  btn.disabled = state.phase === 'lobby' && !someone;
 }
 
 function screen(cls, html) {
@@ -288,8 +289,11 @@ function patchLobby() {
     chip.classList.toggle('off', !p.connected);
   }
   const n = state.players.length;
+  const online = state.players.filter((p) => p.connected).length;
   chips.classList.toggle('dense', n > 14);
-  document.getElementById('pcount').textContent = n ? `👥 ${n}` : 'Ждём игроков…';
+  document.getElementById('pcount').textContent = !n
+    ? 'Ждём игроков…'
+    : online === n ? `👥 ${n}` : `👥 ${online} из ${n}`;
   updateFab();
 }
 

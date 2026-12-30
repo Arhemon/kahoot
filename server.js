@@ -16,7 +16,11 @@ const STREAK_MAX_STEPS = 5;
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+const io = new Server(server, {
+  // Телефон мог погасить экран: не рвём сокет сразу, даём время проснуться.
+  pingInterval: 10000,
+  pingTimeout: 30000,
+});
 
 // ---------- состояние игры ----------
 
@@ -481,11 +485,8 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     const p = game.players.get(socket.data.playerId);
     if (p && p.socketId === socket.id) {
+      // Имя остаётся на экране. Блокировка телефона — это не выход из игры.
       p.connected = false;
-      if (game.phase === 'lobby') {
-        // из лобби вышедшие пропадают, чтобы не копились «призраки»
-        game.players.delete(p.id);
-      }
       broadcast();
       emitCount();
       checkAllAnswered();

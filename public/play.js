@@ -1,4 +1,10 @@
-const socket = io();
+const socket = io({
+  reconnection: true,
+  reconnectionAttempts: Infinity,
+  reconnectionDelay: 400,
+  reconnectionDelayMax: 2000,
+  timeout: 20000,
+});
 decorate();
 const app = document.getElementById('app');
 
@@ -36,12 +42,24 @@ function join(name, onError) {
   });
 }
 
-socket.on('connect', () => {
-  // после обрыва связи (экран заснул, Wi-Fi моргнул) возвращаем игрока автоматически
+function resume() {
   const name = store.get('kq_name');
-  if (name && !joined) join(name);
+  if (!socket.connected) {
+    socket.connect();
+    return;
+  }
+  // joined уже true после первой посадки, но сокет после блокировки новый — садимся снова
+  if (name) join(name);
   else if (!joined) showJoin();
+}
+
+socket.on('connect', resume);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') resume();
 });
+window.addEventListener('pageshow', resume);
+window.addEventListener('online', resume);
 
 socket.on('connect_error', () => {
   if (!joined) showJoin('Нет связи с игрой. Проверь интернет и обнови страницу.');
