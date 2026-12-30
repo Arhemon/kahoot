@@ -1,0 +1,8 @@
+node_modules/
+.playwright-mcp/
+.DS_Store
+
+public/clips/*.mp3
+public/clips/*.m4a
+public/clips/*.wav
+public/clips/*.ogg
