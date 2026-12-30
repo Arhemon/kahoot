@@ -155,18 +155,24 @@ function answering() {
     ${state.q.hold ? '' : `<div class="timerbar" style="animation-duration:${state.q.remainingMs}ms"></div>`}
     <div class="pad ${n === 2 ? 'two' : ''}">
       ${state.q.options.map((o, i) => `
-        <button class="pbtn c-${COLORS[i]}" data-i="${i}">
+        <button class="pbtn c-${COLORS[i]}" type="button" data-i="${i}">
           <span class="shape">${SHAPES[i]}</span><span class="t">${esc(o)}</span>
         </button>`).join('')}
     </div>
   `);
   el.querySelectorAll('.pbtn').forEach((b) => {
-    b.onclick = () => {
+    const pick = (e) => {
+      if (b.dataset.sent || state.answered !== null) return;
+      b.dataset.sent = '1';
+      if (e && e.cancelable && e.type !== 'click') e.preventDefault();
       const choice = Number(b.dataset.i);
       state.answered = choice;
       socket.emit('answer', choice);
-      answering(); // мгновенная реакция, не ждём сервер
+      answering();
     };
+    // На айфоне click часто не доходит: палец «съезжает» с кнопки. pointerup срабатывает сразу.
+    b.addEventListener('pointerup', pick);
+    b.addEventListener('click', pick);
   });
 }
 

@@ -285,9 +285,17 @@ html.joining .join-form {
   font-size: 1.25rem; font-weight: 800; padding: 12px;
   box-shadow: 0 6px 0 rgba(0, 0, 0, .3); transition: transform .08s, box-shadow .08s;
 }
-.pbtn:active { transform: translateY(5px); box-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+.pbtn:active { filter: brightness(.9); }
 .pbtn .shape { font-size: 3.2rem; line-height: 1; }
 .pbtn .t { overflow-wrap: anywhere; }
+.phone .pbtn {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.phone .pbtn .shape,
+.phone .pbtn .t { pointer-events: none; }
+.phone .screen.answering { animation: none; }
 
 .screen.answering { padding: 0 14px 14px; justify-content: flex-start; }
 .screen.good { background: var(--green); }
@@ -305,9 +313,10 @@ html.joining .join-form {
 
 /* ====================== Рождество ====================== */
 
+.garland, .garland * { pointer-events: none; }
 .garland {
   position: fixed; top: 10px; left: 0; right: 0; height: 46px; z-index: 3;
-  pointer-events: none; display: flex; justify-content: space-between; padding: 0 10px;
+  display: flex; justify-content: space-between; padding: 0 10px;
 }
 .garland::before {
   content: ""; position: absolute; left: 0; right: 0; top: 2px; height: 3px;
