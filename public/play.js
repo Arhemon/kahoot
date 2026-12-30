@@ -39,8 +39,12 @@ function join(name, onError) {
 socket.on('connect', () => {
   // после обрыва связи (экран заснул, Wi-Fi моргнул) возвращаем игрока автоматически
   const name = store.get('kq_name');
-  if (name) join(name);
-  else showJoin();
+  if (name && !joined) join(name);
+  else if (!joined) showJoin();
+});
+
+socket.on('connect_error', () => {
+  if (!joined) showJoin('Нет связи с игрой. Проверь интернет и обнови страницу.');
 });
 
 socket.on('state', (s) => {
@@ -59,19 +63,34 @@ function screen(cls, html) {
 }
 
 function showJoin(error = '') {
+  const existing = document.getElementById('name');
+  if (existing) {
+    const err = existing.closest('.screen')?.querySelector('.err');
+    if (err) err.textContent = error;
+    return;
+  }
   const el = screen('', `
     <div class="logo">🎄 Квиз</div>
-    <input id="name" maxlength="16" placeholder="Твоё имя" autocomplete="off" value="${esc(store.get('kq_name') || '')}">
-    <button class="btn" id="go">Играть</button>
+    <input id="name" type="text" maxlength="16" placeholder="Твоё имя" autocomplete="nickname" enterkeyhint="go" autocapitalize="words" value="${esc(store.get('kq_name') || '')}">
+    <button class="btn" id="go" type="button">Играть</button>
     <div class="err">${esc(error)}</div>
   `);
   const go = () => {
     const name = el.querySelector('#name').value.trim();
-    if (name) join(name, (e) => (el.querySelector('.err').textContent = e));
+    if (!name) return;
+    if (!socket.connected) {
+      el.querySelector('.err').textContent = 'Нет связи с игрой. Подожди пару секунд и нажми ещё раз.';
+      return;
+    }
+    join(name, (e) => (el.querySelector('.err').textContent = e));
   };
   el.querySelector('#go').onclick = go;
-  el.querySelector('input').onkeydown = (e) => e.key === 'Enter' && go();
+  const input = el.querySelector('input');
+  input.onkeydown = (e) => e.key === 'Enter' && go();
+  input.addEventListener('pointerdown', () => input.focus());
 }
+
+showJoin();
 
 function render() {
   document.body.classList.toggle('by-flag', state.theme && state.theme.backdrop === 'by-flag');
