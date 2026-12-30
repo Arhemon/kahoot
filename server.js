@@ -439,10 +439,11 @@ function emitCount() {
 // ---------- сокеты ----------
 
 io.on('connection', (socket) => {
-  socket.on('host:hello', () => {
+  socket.on('host:hello', (ack) => {
     socket.data.role = 'host';
     socket.join('host');
     sendState(socket);
+    if (typeof ack === 'function') ack();
   });
 
   socket.on('join', (payload, ack) => {
@@ -459,12 +460,21 @@ io.on('connection', (socket) => {
       player = clash || makePlayer(id || Math.random().toString(36).slice(2), name);
       game.players.set(player.id, player);
     }
+    const prevId = player.socketId;
+    const already = prevId === socket.id && player.connected && player.name === name;
     player.name = name;
     player.socketId = socket.id;
     player.connected = true;
     socket.data.playerId = player.id;
+    if (prevId && prevId !== socket.id) {
+      const old = io.sockets.sockets.get(prevId);
+      if (old) {
+        old.data.playerId = null;
+        old.disconnect(true);
+      }
+    }
     reply({ ok: true, id: player.id });
-    broadcast();
+    if (!already) broadcast();
   });
 
   socket.on('answer', (choice) => {

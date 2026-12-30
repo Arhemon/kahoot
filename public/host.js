@@ -1,4 +1,10 @@
-const socket = io();
+const socket = io({
+  reconnection: true,
+  reconnectionAttempts: Infinity,
+  reconnectionDelay: 400,
+  reconnectionDelayMax: 2000,
+  timeout: 20000,
+});
 const app = document.getElementById('app');
 
 let state = null;
@@ -45,7 +51,31 @@ fetch('/api/info').then((r) => r.json()).then((i) => {
   if (state && state.phase === 'lobby') render();
 });
 
+let hostPing = false;
+
+function wakeHost() {
+  if (document.visibilityState === 'hidden') return;
+  if (!socket.connected) {
+    socket.connect();
+    return;
+  }
+  if (hostPing) return;
+  hostPing = true;
+  socket.timeout(2000).emit('host:hello', (err) => {
+    hostPing = false;
+    if (err) {
+      socket.disconnect();
+      socket.connect();
+    }
+  });
+}
+
 socket.on('connect', () => socket.emit('host:hello'));
+document.addEventListener('visibilitychange', wakeHost);
+window.addEventListener('pageshow', wakeHost);
+window.addEventListener('online', wakeHost);
+window.addEventListener('focus', wakeHost);
+setInterval(wakeHost, 2500);
 
 socket.on('state', (s) => {
   const prev = state;

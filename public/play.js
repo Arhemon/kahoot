@@ -27,39 +27,69 @@ if (!myId) {
   store.set('kq_id', myId);
 }
 
+let seating = false;
+let lastOk = 0;
+
 function join(name, onError) {
-  socket.emit('join', { name, id: myId }, (res) => {
+  if (!socket.connected) {
+    socket.connect();
+    if (onError) onError('Нет связи с игрой. Подожди пару секунд и нажми ещё раз.');
+    return;
+  }
+  if (seating) return;
+  seating = true;
+  socket.timeout(2000).emit('join', { name, id: myId }, (err, res) => {
+    seating = false;
+    if (err || !res) {
+      // Сокет после блокировки часто числится подключённым, но пакеты уже не ходят.
+      socket.disconnect();
+      socket.connect();
+      if (onError) onError('Связь оборвалась, подключаюсь снова…');
+      return;
+    }
     if (res.ok) {
       joined = true;
+      lastOk = Date.now();
       myId = res.id;
       store.set('kq_id', myId);
       store.set('kq_name', name);
-    } else {
-      joined = false;
-      store.set('kq_name', '');
-      onError ? onError(res.error) : showJoin(res.error);
+      return;
     }
+    if (onError) onError(res.error);
+    else showJoin(res.error);
   });
 }
 
 function resume() {
+  if (document.visibilityState === 'hidden') return;
   const name = store.get('kq_name');
-  if (!socket.connected) {
-    socket.connect();
+  if (!name) {
+    if (!joined) showJoin();
     return;
   }
-  // joined уже true после первой посадки, но сокет после блокировки новый — садимся снова
-  if (name) join(name);
-  else if (!joined) showJoin();
+  if (socket.connected) socket.disconnect();
+  socket.connect();
 }
 
-socket.on('connect', resume);
-
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') resume();
+socket.on('connect', () => {
+  const name = store.get('kq_name');
+  if (name) join(name);
+  else if (!joined) showJoin();
 });
+
+document.addEventListener('visibilitychange', resume);
 window.addEventListener('pageshow', resume);
 window.addEventListener('online', resume);
+window.addEventListener('focus', resume);
+
+setInterval(() => {
+  if (document.visibilityState === 'hidden') return;
+  const name = store.get('kq_name');
+  if (!name) return;
+  if (socket.connected && Date.now() - lastOk < 4000) return;
+  if (!socket.connected) socket.connect();
+  else join(name);
+}, 2000);
 
 socket.on('connect_error', () => {
   if (!joined) showJoin('Нет связи с игрой. Проверь интернет и обнови страницу.');
